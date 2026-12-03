@@ -2,6 +2,18 @@ import { db } from "../utils/db.js";
 import { userPreferencesRepository } from "../repositories/user-preferences.repository.js";
 import { analyzeAllergyText } from "../services/allergy.service.js";
 
+const getMedicineColumns = async () => {
+  const result = await db.query(
+    `SELECT column_name
+     FROM information_schema.columns
+     WHERE table_schema = 'public'
+       AND table_name = 'medicines'
+       AND column_name = ANY($1::text[])`,
+    [["med_id", "id", "med_name", "name", "stock_quantity", "stock"]]
+  );
+  return new Set(result.rows.map((row) => row.column_name));
+};
+
 export const getProfile = async (req, res) => {
   try {
     const userId = req.user?.user_id || req.user?.userId || req.user?.id;
@@ -188,26 +200,33 @@ export const getDashboard = async (req, res) => {
       [userId]
     );
 
+    const medicineColumns = await getMedicineColumns();
+    const medicineIdColumn = medicineColumns.has("med_id") ? "med_id" : "id";
+    const medicineNameColumn = medicineColumns.has("med_name") ? "med_name" : "name";
+    const medicineStock = medicineColumns.has("stock_quantity") && medicineColumns.has("stock")
+      ? "COALESCE(m.stock_quantity, m.stock)"
+      : `m.${medicineColumns.has("stock_quantity") ? "stock_quantity" : "stock"}`;
+
     // Low stock alerts (medicines user ordered that have low stock)
     const lowStockAlertsResult = await db.query(
-      `SELECT DISTINCT ON (m.med_id)
-              m.med_id AS medicine_id,
-              m.med_name AS medicine_name,
-              COALESCE(m.stock_quantity, m.stock) AS stock,
+      `SELECT DISTINCT ON (m.${medicineIdColumn})
+              m.${medicineIdColumn} AS medicine_id,
+              m.${medicineNameColumn} AS medicine_name,
+              ${medicineStock} AS stock,
               m.price,
               (
                 SELECT created_at
                 FROM orders
-                WHERE user_id = $1 AND medicine_id = m.med_id
+                WHERE user_id = $1 AND medicine_id = m.${medicineIdColumn}
                 ORDER BY created_at DESC
                 LIMIT 1
               ) AS last_order_date
        FROM medicines m
-       WHERE m.med_id IN (
+       WHERE m.${medicineIdColumn} IN (
          SELECT DISTINCT medicine_id FROM orders WHERE user_id = $1
        )
-       AND COALESCE(m.stock_quantity, m.stock) < 20
-       ORDER BY m.med_id, COALESCE(m.stock_quantity, m.stock) ASC`,
+       AND ${medicineStock} < 20
+       ORDER BY m.${medicineIdColumn}, ${medicineStock} ASC`,
       [userId]
     );
 
@@ -265,11 +284,14 @@ export const getDashboard = async (req, res) => {
 
 export const getOrderHistory = async (req, res) => {
   const userId = req.user.user_id;
+  const medicineColumns = await getMedicineColumns();
+  const medicineIdColumn = medicineColumns.has("med_id") ? "med_id" : "id";
+  const medicineNameColumn = medicineColumns.has("med_name") ? "med_name" : "name";
 
   const result = await db.query(
-    `SELECT o.id AS order_id, o.quantity, o.status AS order_status, m.med_name AS medicine_name
+    `SELECT o.id AS order_id, o.quantity, o.status AS order_status, m.${medicineNameColumn} AS medicine_name
      FROM orders o
-     LEFT JOIN medicines m ON m.med_id = o.medicine_id
+     LEFT JOIN medicines m ON m.${medicineIdColumn} = o.medicine_id
      WHERE o.user_id = $1
      ORDER BY o.created_at DESC`,
     [userId]
@@ -280,11 +302,14 @@ export const getOrderHistory = async (req, res) => {
 
 export const getRefillPredictions = async (req, res) => {
   const userId = req.user.user_id;
+  const medicineColumns = await getMedicineColumns();
+  const medicineIdColumn = medicineColumns.has("med_id") ? "med_id" : "id";
+  const medicineNameColumn = medicineColumns.has("med_name") ? "med_name" : "name";
 
   const result = await db.query(
-    `SELECT m.med_name AS medicine_name, o.quantity, o.created_at AS ordered_at
+    `SELECT m.${medicineNameColumn} AS medicine_name, o.quantity, o.created_at AS ordered_at
      FROM orders o
-     LEFT JOIN medicines m ON m.med_id = o.medicine_id
+     LEFT JOIN medicines m ON m.${medicineIdColumn} = o.medicine_id
      WHERE o.user_id = $1
      ORDER BY o.created_at DESC`,
     [userId]

@@ -26,6 +26,7 @@ export default function MedicineManagement() {
   const [editingMedicine, setEditingMedicine] = useState(null);
   const [medicineToDelete, setMedicineToDelete] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
   const [actionLoading, setActionLoading] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
   const [stockStatusFilter, setStockStatusFilter] = useState("all");
@@ -70,55 +71,11 @@ export default function MedicineManagement() {
 
       const data = await res.json();
       setMedicines(Array.isArray(data) ? data : []);
+      setError("");
     } catch (err) {
-      console.warn("Could not fetch backend medicines, using fallback inventory.", err);
-      // Fallback sample medicines for testing
-      setMedicines([
-        {
-          id: 1,
-          name: "Amoxicillin 500mg",
-          price: 120,
-          stock: 45,
-          category: "Antibiotics",
-          description: "Broad-spectrum penicillin antibiotic for bacterial infections.",
-          composition: "Amoxicillin Trihydrate",
-          dosage: "1 capsule every 8 hours",
-          stock_status: "IN_STOCK",
-        },
-        {
-          id: 2,
-          name: "Metformin 500mg",
-          price: 90,
-          stock: 8,
-          category: "Antidiabetic",
-          description: "First-line medication for the treatment of type 2 diabetes.",
-          composition: "Metformin Hydrochloride",
-          dosage: "1 tablet twice daily with meals",
-          stock_status: "LOW_STOCK",
-        },
-        {
-          id: 3,
-          name: "Paracetamol 650mg",
-          price: 35,
-          stock: 120,
-          category: "Analgesic",
-          description: "Pain reliever and fever reducer.",
-          composition: "Acetaminophen 650mg",
-          dosage: "1 tablet every 4-6 hours as needed",
-          stock_status: "IN_STOCK",
-        },
-        {
-          id: 4,
-          name: "Insulin Glargine 100IU",
-          price: 650,
-          stock: 0,
-          category: "Endocrine",
-          description: "Long-acting human insulin analog for diabetes.",
-          composition: "Insulin Glargine",
-          dosage: "Once daily subcutaneous injection",
-          stock_status: "OUT_OF_STOCK",
-        },
-      ]);
+      console.error("Could not fetch backend medicines", err);
+      setMedicines([]);
+      setError("Unable to load live medicine inventory.");
     } finally {
       setLoading(false);
     }
@@ -341,6 +298,11 @@ export default function MedicineManagement() {
         <div className="flex items-center justify-center gap-2 text-slate-400 py-10">
           <Loader2 className="h-5 w-5 animate-spin text-blue-400" />
           <span>Syncing pharmacy inventory...</span>
+        </div>
+      )}
+      {error && (
+        <div className="mb-4 rounded-xl border border-amber-800/50 bg-amber-950/50 p-3 text-sm text-amber-200">
+          {error}
         </div>
       )}
 

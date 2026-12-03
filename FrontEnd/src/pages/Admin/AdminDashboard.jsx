@@ -24,6 +24,7 @@ export default function AdminDashboard() {
     totalOrders: 0,
   });
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchDashboardData();
@@ -38,6 +39,7 @@ export default function AdminDashboard() {
       });
 
       if (res.data) {
+        setError("");
         setStats({
           totalMedicines: res.data.totalMedicines || 0,
           lowStockAlerts: res.data.lowStockAlerts || 0,
@@ -47,14 +49,14 @@ export default function AdminDashboard() {
         });
       }
     } catch (err) {
-      console.warn("Failed to fetch admin dashboard from backend, using preview metrics:", err);
-      // Fallback realistic metrics so admin page doesn't show a blank red box
+      console.error("Failed to fetch admin dashboard", err);
+      setError(err.response?.data?.message || "Unable to load live admin metrics.");
       setStats({
-        totalMedicines: 142,
-        lowStockAlerts: 7,
-        outOfStockAlerts: 2,
-        ordersToday: 19,
-        totalOrders: 580,
+        totalMedicines: 0,
+        lowStockAlerts: 0,
+        outOfStockAlerts: 0,
+        ordersToday: 0,
+        totalOrders: 0,
       });
     } finally {
       setLoading(false);
@@ -72,6 +74,11 @@ export default function AdminDashboard() {
 
   return (
     <div className="space-y-8 animate-in fade-in">
+      {error && (
+        <div className="rounded-xl border border-amber-800/50 bg-amber-950/50 p-3 text-sm text-amber-200">
+          {error}
+        </div>
+      )}
       {/* Title */}
       <div className="border-b border-blue-900/60 pb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>

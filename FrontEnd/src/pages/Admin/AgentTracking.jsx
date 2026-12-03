@@ -55,58 +55,9 @@ export default function AgentTracking() {
         toast.success("Agent trace logs refreshed successfully.", "Traces Synced");
       }
     } catch (err) {
-      console.warn("Could not fetch backend logs, using preview trace records.", err);
-      // Fallback preview traces for diagnostic & UI preview
-      setLogs([
-        {
-          id: 1,
-          trace_id: "trc_8f93a104",
-          created_at: new Date(Date.now() - 1000 * 60 * 4).toISOString(),
-          user_id: 12,
-          activity_type: "OCR_PRESCRIPTION",
-          intent: "extract_medication_list",
-          medicine_name: "Amoxicillin 500mg",
-          status: "success",
-          duration_ms: 840,
-          payload: { accuracy: "99.2%", items_found: 2, doctor_signature: "verified" },
-        },
-        {
-          id: 2,
-          trace_id: "trc_210d7a6e",
-          created_at: new Date(Date.now() - 1000 * 60 * 18).toISOString(),
-          user_id: 8,
-          activity_type: "VOICE_RECOGNITION",
-          intent: "symptom_inquiry",
-          medicine_name: "Metformin 500mg",
-          status: "success",
-          duration_ms: 320,
-          payload: { query: "Refill my diabetes tablets", confidence: 0.96 },
-        },
-        {
-          id: 3,
-          trace_id: "trc_5b43cd90",
-          created_at: new Date(Date.now() - 1000 * 60 * 45).toISOString(),
-          user_id: 15,
-          activity_type: "CONTRAINDICATION_CHECK",
-          intent: "allergy_safety_guard",
-          medicine_name: "Penicillin V",
-          status: "flagged",
-          duration_ms: 190,
-          payload: { reason: "User has noted penicillin allergy. Alert triggered." },
-        },
-        {
-          id: 4,
-          trace_id: "trc_9a12ee44",
-          created_at: new Date(Date.now() - 1000 * 60 * 80).toISOString(),
-          user_id: 5,
-          activity_type: "ORDER_CONFIRMATION",
-          intent: "dispatch_order",
-          medicine_name: "Paracetamol 650mg",
-          status: "success",
-          duration_ms: 450,
-          payload: { quantity: 2, unit_price: 35, total: 70 },
-        },
-      ]);
+      console.error("Could not fetch backend logs", err);
+      setLogs([]);
+      setError(err.message || "Unable to load live agent logs.");
     } finally {
       setLoading(false);
     }

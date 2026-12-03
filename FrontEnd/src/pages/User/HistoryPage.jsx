@@ -53,34 +53,8 @@ export default function HistoryPage() {
       setOrders(fetched);
     } catch (err) {
       console.error("Failed to fetch order history:", err);
-      setError("Unable to load order history. Showing preview data.");
-      // Provide clean preview fallback data if backend has no orders yet
-      setOrders([
-        {
-          order_id: 101,
-          medicine_name: "Amoxicillin 500mg",
-          quantity: 2,
-          order_status: "Delivered",
-          created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-          total_price: 340,
-        },
-        {
-          order_id: 102,
-          medicine_name: "Metformin 500mg",
-          quantity: 1,
-          order_status: "Processing",
-          created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-          total_price: 180,
-        },
-        {
-          order_id: 103,
-          medicine_name: "Paracetamol 650mg",
-          quantity: 3,
-          order_status: "Delivered",
-          created_at: new Date(Date.now() - 86400000 * 12).toISOString(),
-          total_price: 90,
-        },
-      ]);
+      setOrders([]);
+      setError(err.response?.data?.message || err.response?.data?.error || "Unable to load live order history.");
     } finally {
       setLoading(false);
     }

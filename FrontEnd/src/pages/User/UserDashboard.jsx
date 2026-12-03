@@ -49,25 +49,9 @@ export default function UserDashboard() {
         setDashboard(res.data);
         setError("");
       } catch (err) {
-        console.warn("Dashboard fetch error, showing simulated data", err);
-        // Fallback simulated dashboard for smooth user experience if database lacks tables
-        setDashboard({
-          totalOrders: 14,
-          activeMedications: [
-            { medicine_name: "Metformin 500mg", quantity: 2, total_price: 180, ordered_date: new Date().toISOString() },
-            { medicine_name: "Atorvastatin 10mg", quantity: 1, total_price: 240, ordered_date: new Date().toISOString() },
-            { medicine_name: "Amoxicillin 500mg", quantity: 1, total_price: 120, ordered_date: new Date().toISOString() },
-          ],
-          refillAlerts: [
-            { medicine_name: "Metformin 500mg", days_since_order: 28, quantity: 2 },
-            { medicine_name: "Lisinopril 10mg", days_since_order: 32, quantity: 1 },
-          ],
-          lowStockAlerts: [
-            { medicine_name: "Insulin Glargine", current_stock: 4, price: 650 },
-            { medicine_name: "Azithromycin 500mg", current_stock: 8, price: 110 },
-          ],
-          totalChats: 18,
-        });
+        console.error("Dashboard fetch failed", err);
+        setDashboard(null);
+        setError(err.response?.data?.message || err.response?.data?.error || "Unable to load live dashboard data.");
       } finally {
         setLoading(false);
       }
